@@ -108,7 +108,7 @@ export function PassReplay({ cars }: { cars: ReplayCar[] }) {
 
       <div ref={boxRef}>
       <svg className="replay-strip" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={`Replay at ${clock.toFixed(2)} s`}>
-        {cars.map((car, i) => (
+        {cars.map((_, i) => (
           <rect key={`lane${i}`} className="replay-lane" x={START_X - 40} y={TOP + i * LANE_H + 2} width={FINISH_X - START_X + 72} height={LANE_H - 4} rx={4} />
         ))}
         <line className="replay-start" x1={START_X} x2={START_X} y1={TOP - 4} y2={height - 4} />

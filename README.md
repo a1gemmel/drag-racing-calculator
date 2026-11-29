@@ -1,27 +1,58 @@
 # Drag Racing Calculator
 
-Drag Racing Calculator is a frontend-only gearing and quarter-mile tool: pick a transmission, set tire, axle and shift point, enter power, and see RPM vs road speed, shift drops, cruising RPM and a simulated quarter-mile pass. Everything runs in the browser, and the production build is a single self-contained `index.html` file that can be opened from disk, hosted by any static file server, or saved from the page with its current settings.
+A gearing and quarter-mile calculator for drag racers. Pick a transmission, set the tires, axle ratio and shift points, enter the engine's power, and see RPM vs road speed, shift drops, cruising RPM and a simulated quarter-mile pass: 60 ft, 330 ft, 1/8 mile, ET and trap speed.
 
-## Build and Test
+**Use it:** <https://andrewgemmel.ca/applications/drag-racing-calculator/>
 
-Node.js is pinned in `.nvmrc`. With direnv, the repository shims in `env/bin` install and use that version automatically through a repo-local nvm:
+## Features
+
+- **Transmission catalog:** 60+ manual, automatic and dual-clutch transmissions, each gearset with a cited source, plus your own custom transmissions.
+- **Power from your numbers:** a real trap speed, peak horsepower and torque, or a full dyno table (CSV paste), measured at the crank or the wheels.
+- **Quarter-mile simulation:** traction and weight transfer, clutch or torque-converter launch, shift time, aero drag, rolling resistance and air density. Use a known 60 ft from your timeslip to match a real pass.
+- **Tuning helpers:** best single or per-gear shift points, and the quickest axle ratio from common ring-and-pinion sets.
+- **Compare up to six cars**, with a replay of the race.
+- **Simple version for phones:** horsepower, weight and tires only.
+- **Share and keep setups:** "Copy link" puts the whole setup in the link, and "Download offline copy" saves the page as one HTML file with your settings in it.
+
+Everything runs in the browser. There's no server or account, and the page works offline.
+
+## Build and test
+
+Node.js is pinned in `.nvmrc`. With direnv, the shims in `env/bin` install and use that version through a repo-local nvm:
 
 ```bash
 direnv allow
 ```
 
+Without direnv, put the shims on your PATH yourself: `export PATH="$PWD/env/bin:$PATH"`.
+
 Then, from `frontend/`:
 
 ```bash
 npm ci
-npm run dev
-npm test
-npm run build
+npm run dev      # development server
+npm test         # unit tests (Vitest)
+npm run build    # frontend/dist/index.html
 ```
 
-`npm run build` type-checks, builds `frontend/dist/index.html`, and runs `scripts/check-artifact.mjs` to verify the output is one HTML file with its JavaScript, CSS, and catalog data inline. It needs no API or network connection at runtime. `package-lock.json` is the only lockfile.
+`npm run build` checks that the version and changelog agree, type-checks, builds `frontend/dist/index.html`, and verifies the output is one self-contained HTML file with no external scripts, styles or other files.
 
-## Domain Formula
+## Releases
+
+Every push to `main` builds and tests the app and publishes `index.html` as a GitHub release tagged with its version, which the website then serves. Every commit bumps the version (Semantic Versioning) and adds a section to [CHANGELOG.md](CHANGELOG.md); the build fails if they disagree. The in-page Help text lives in [HELP.md](HELP.md).
+
+## Repository layout
+
+```text
+frontend/src/          app source: React components, the simulator (quarterMile.ts), power curves,
+                       transmission catalog, share links, and tests next to the code
+frontend/scripts/      build checks (version/changelog, single-file artifact)
+CHANGELOG.md, HELP.md  shown inside the app
+AGENTS.md              detailed design notes and decisions (written for coding agents, useful for anyone)
+PLAN.md                product checklist
+```
+
+## Gearing formula
 
 For tire diameter in inches, engine RPM, transmission ratio and axle ratio:
 
@@ -29,8 +60,6 @@ For tire diameter in inches, engine RPM, transmission ratio and axle ratio:
 road_speed_mph = engine_rpm * tire_diameter_in * pi
                  / (transmission_ratio * axle_ratio * 1056)
 ```
-
-The pure calculation functions live in `frontend/src/calculations.ts`, with focused tests in `frontend/src/calculations.test.ts`.
 
 ## License
 

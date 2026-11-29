@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AutomaticSetup } from "../automatic";
-import type { PowerBasis, PowerCurve } from "../power";
+import type { PowerBasis } from "../power";
 import type { TrackConditions } from "../appState";
 import {
   airCorrectedCurve,

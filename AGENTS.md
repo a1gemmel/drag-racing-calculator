@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Context for coding agents working in this repository. Last surveyed 2026-11-24.
+Context for coding agents working in this repository. Last surveyed 2026-11-24; cleaned up 2026-11-29 (v1.0.x).
 
 ## Purpose
 
@@ -23,62 +23,60 @@ with no network or API.
 
 ## History
 
-1. `46a94a6`–`a22a6f2`: initial LLM scaffold — React frontend + Python FastAPI backend, Bazel with
-   `rules_python`, `rules_pkg`, `rules_oci` (container image). See `git show a22a6f2:PLAN.md` for
+Commit ids below are after the 2026-11-29 license rewrite (see License).
+1. `705f256`–`d1279fa`: initial LLM scaffold — React frontend + Python FastAPI backend, Bazel with
+   `rules_python`, `rules_pkg`, `rules_oci` (container image). See `git show d1279fa:PLAN.md` for
    the original, much larger roadmap (persistence, share URLs, auth, OCI, typed RPC).
-2. `f7e3543` "Checkpoint before refactor to remove backend": catalog moved into the backend, App grew.
-3. `1a8d6bd` "Remove Python backend": backend, Python tests and OCI deleted; catalog and
+2. `60dbfd5` "Checkpoint before refactor to remove backend": catalog moved into the backend, App grew.
+3. `d951ff5` "Remove Python backend": backend, Python tests and OCI deleted; catalog and
    calculations ported to TypeScript; Vite plugin inlines assets into one HTML file.
-4. Bazel removed (2026-11-24): npm + Vite only; artifact check moved to `frontend/scripts/`.
+4. `7b2d9d0` Bazel removed (2026-11-24): npm + Vite only; artifact check moved to `frontend/scripts/`.
+5. Versioned releases from v0.1.0; public v1.0.0 on 2026-11-29 (GPL-3.0-or-later, Help modal).
 
 ## Layout
 
 ```
-.nvmrc               Node 20.18.1
-.envrc               direnv: puts env/bin on PATH
-env/bin/             shims: node/npm/npx/nvm via repo-local nvm in env/nvm (auto-installed)
+.nvmrc / .envrc        Node 20.18.1; direnv puts env/bin on PATH
+env/bin/               shims: node/npm/npx/nvm via a repo-local nvm in env/nvm (auto-installed)
+.github/workflows/release.yml  build, test, GitHub release, website deploy hook (every push to main)
+CHANGELOG.md           user-facing changes per version (also the in-app changelog and release notes)
+HELP.md                help modal text ((?) button), edited by the owner; ### headings are collapsed FAQ questions
+LICENSE                GPLv3 text (the project is GPL-3.0-or-later)
+PLAN.md                product checklist
 frontend/
-  index.html         bare: <div id=root> + module script (no doctype/title/charset)
-  package.json       scripts: dev, build (tsc -b && vite build && artifact check), test (vitest)
-  package-lock.json  the only lockfile
-  vite.config.ts     React plugin + custom `inlineAssets` plugin (inlines JS/CSS, deletes other bundle files)
-  scripts/check-artifact.mjs  asserts dist/ is only index.html, no external script/link refs, app name present
-  src/main.tsx       React 18 root
-  src/App.tsx        app state, sidebar, stats strip, ratio ladder + cruising tables, power + quarter-mile cards
-  src/components/GearChart.tsx   SVG RPM-vs-speed chart (legend, shift drops, hover crosshair/tooltip)
-  src/components/NumberField.tsx numeric input: local draft, commits on blur/Enter, reverts invalid values
-  src/components/Segmented.tsx   radio-group segmented control (arrow keys)
-  src/components/TireField.tsx   tire input: diameter (used as entered) or size (275/55R15, 35x12.50R17)
-  src/power.ts       power curves: torqueAt, synthesizeCurve (peaks), estimateFromTrap (Hale), parseDynoText, buildCurve
-  src/quarterMile.ts simulateQuarterMile: 1 ms time-step point mass, traction limit with steady-state weight transfer,
-                     effective-mass factor 1.04 + 0.0025·ratio², clutch launch, shift time, NHRA-style 66 ft trap
-  src/components/PowerCard.tsx      PowerInputs (three power methods, dyno editor + CSV import) and PowerCurves (peaks, torque/HP charts)
-  src/components/QuarterMileCard.tsx TractionInputs, CarInputs, ManualInputs and QuarterMileCard (results: tiles, traces, tables)
-  src/components/Subgroup.tsx        titled block of inputs inside a card
-  src/components/LineChart.tsx      generic single-axis line chart with crosshair tooltip
-  src/offline.ts     "Download offline copy": captures the page before React renders (first import in main.tsx),
-                     embeds current settings, saves as drag-racing-calculator.html via a Blob (no fetch)
-  src/shareToken.ts  share links: whole setup <-> short versioned binary token in the URL fragment (FORWARD-COMPATIBLE, see below)
+  index.html           bare: <div id=root> + module script (no doctype/title/charset)
+  package.json         scripts: dev, build (version check, tsc -b, vite build, artifact check), test (vitest)
+  package-lock.json    the only lockfile
+  tsconfig.json        strict, plus noUnusedLocals / noUnusedParameters
+  vite.config.ts       React plugin + `inlineAssets` (inlines JS/CSS into one file); bakes in version, sha, changelog, help
+  scripts/version.mjs  version / changelog consistency check, release notes and title for CI (tests: version.test.mjs)
+  scripts/check-artifact.mjs  asserts dist/ is one self-contained index.html
+  src/main.tsx         React 18 root (imports offline.ts first)
+  src/App.tsx          app state, car tabs, setup cards (transmission + gearing panel, engine, car, tires), quarter-mile card
+  src/appState.ts      AppSettings + defaults; parseSettings (type-checked merge); embedded offline-copy settings
+  src/shareToken.ts    share links: setup <-> versioned binary token in the URL fragment (FORWARD-COMPATIBLE, see below)
   src/shareToken.golden.json, src/shareToken.v*-schema.json  frozen fixtures guarding old tokens
-  src/simplePass.ts  simple (phone) mode pass: constant wheel power, traction limit, no gears
-  src/components/SimpleView.tsx  simple mode page: hp / weight / tires / 60 ft inputs, tiles, timeslip, speed chart
-  src/appState.ts    AppSettings + DEFAULT_SETTINGS; parseSettings (type-checked merge over defaults),
-                     embedSettings / readEmbeddedSettings (<script type="application/json" id="saved-settings">)
-  src/automatic.ts   AutomaticSetup (converter, launch, lock-up, shift time, loss), defaults, launchRpm, lockedInGear
-  src/customTransmissions.ts  CustomTransmission -> family under manufacturer "Custom"; customProblems validation
-  src/components/CarTabs.tsx  car tabs over the setup cards ([+] copies the open car, rename, remove)
-  src/components/InfoTip.tsx  small "i" tooltip (launch control)
-  src/components/AutomaticPane.tsx  sidebar pane shown when an automatic is selected
-  src/components/CustomTransmissionDialog.tsx  create / copy / edit / delete custom transmissions
-  src/tires.ts       parseTireSize; ROLLING_DIAMETER_FACTOR = 0.97 applied to size-derived diameters only
-  src/catalog.ts     typed transmission catalog (TransmissionFamily -> variants -> gear_ratios)
-  src/calculations.ts pure math: totalRatio, speedMph, rpmForSpeed, gearSpeeds
-  src/calculations.test.ts  vitest (4 tests)
-  src/transmissionSearch.ts  pure filtering: scope (All/manufacturer/brand) + text query; resolveSelection fallback
-  src/transmissionSearch.test.ts
-  src/catalog.test.ts  catalog invariants
-  src/styles.css     design tokens + all styles
-HELP.md              help modal text ((?) button), edited by the owner; ### headings are collapsed FAQ questions
+  src/offline.ts       "Download offline copy": page captured before React renders, settings embedded, saved via a Blob
+  src/buildInfo.ts     build-time constants (version, commit, changelog, help)
+  src/changelog.ts     CHANGELOG.md parser (versions, dates, titles) for the footer and modal
+  src/markdown.tsx     small Markdown renderer (changelog, help; renderHelp makes ### collapsible)
+  src/calculations.ts  pure gearing math: totalRatio, speedMph, rpmForSpeed
+  src/power.ts         power curves: torqueAt, synthesizeCurve (peaks), estimateFromTrap (Hale), parseDynoText, buildCurve
+  src/quarterMile.ts   the simulator (simulateQuarterMile, runQuarterMile), launch / shift-point / axle searches, topSpeed,
+                       air density, stateAtTime and other comparison helpers
+  src/simplePass.ts    simple (phone) mode pass: constant wheel power, traction limit, no gears
+  src/automatic.ts     AutomaticSetup (converter, launch, lock-up, shifts, loss), defaults, launchRpm, lockedInGear
+  src/catalog.ts       transmission catalog (TransmissionFamily -> variants -> gear_ratios, cited `source`)
+  src/customTransmissions.ts  user transmissions -> families under "Custom"; validation
+  src/transmissionSearch.ts   catalog filtering (scope + text query); resolveSelection (incl. formerNames)
+  src/tires.ts         parseTireSize; ROLLING_DIAMETER_FACTOR 0.97 for size-derived diameters; tire constants
+  src/carPresets.ts    Aero Preset data and silhouettes
+  src/axleRatios.ts    ring-and-pinion ratios for the axle optimizer (cited)
+  src/components/      GearChart, LineChart, PowerCard, QuarterMileCard, PassReplay, SimpleView, CarTabs, CarPresets,
+                       AutomaticPane, CustomTransmissionDialog, TireField, NumberField, Segmented, Subgroup, InfoTip,
+                       HelpButton, SiteFooter
+  src/*.test.ts(x)     vitest, next to the code they cover
+  src/styles.css       design tokens + all styles
 ```
 
 ## Commands
@@ -97,21 +95,21 @@ npm run build                        # -> frontend/dist/index.html, then artifac
 road_speed_mph = rpm * tire_diameter_in * pi / (trans_ratio * axle_ratio * 1056)
 ```
 
-Units are imperial only (inches, mph). `calculations.ts` still accepts optional extra ratio stages
-(left over from the removed crawl mode); the UI doesn't use them.
+Units are imperial only (inches, mph).
 
 ## Known issues / tech debt (found during survey)
 
 Build & tooling
-- No CI and no deploy pipeline yet; no lint/format tooling.
-- No git remote; only branch is `master`.
+- No lint/format tooling (tsc's strict and unused-code checks are the only static checks).
+- No browser/end-to-end tests; UI changes are checked by hand or with headless-Chrome screenshots.
 
 App behavior
 - No error boundary.
 - Reverse ratio exists in catalog but is unused.
-- `gearSpeeds` in calculations.ts is unused by the app.
 
 Data
+- Catalog (2026-11-29): 61 families (25 automatic), 161 variants; every variant has a `source` except the four Aisin
+  entries (L43/L45/L50/W56).
 - Catalog (2026-11-24): TKX, T5 (24 NWC/WC variants), T56, T56 Magnum, NV3500, NV4500, Aisin
   L43/L45/L50/W56, Muncie M20 — 56 variants. Each variant has an optional `source` citation; only the
   four Aisin entries still lack one. TKX wide-ratio sets fixed to 3.27/1.98/1.34/1.00/0.72.
@@ -131,14 +129,13 @@ Data
 - Public sources disagree on several values (T5 Ford 5.0 year breaks and ODs, NV4500 reverse ratios,
   T56 Cobra 5th gear). Choices made are documented per entry in `source` strings; treat these as the
   first entries to re-check if a user reports a wrong ratio.
-- Not yet covered: TR6060 (public data unreliable), T5 AMC/Jeep XJ, NV3550.
+- Not yet covered: T5 AMC/Jeep XJ, NV3550.
 - `src/catalog.test.ts` enforces invariants: unique model names, unique variant names per family,
   positive ratios, strictly descending forward ratios, no `::` in names (App.tsx uses it as a key separator).
 
 ## Roadmap
 
-See `PLAN.md` for the checklist: shift-point finder, hold-a-gear runs, editable gearsets, setup
-comparison, metric units, browser smoke tests, accessibility.
+See `PLAN.md` for the checklist.
 
 ## Automatic transmissions (v0.2.0)
 
@@ -224,6 +221,8 @@ For each commit:
    the GitHub release title and shows in the footer and changelog window via src/changelog.ts,
    e.g. `## v0.2.0 — 2026-11-25 — The Automatic Update`), then one `- ` line per change,
    written for users (what changed on the page), newest version first.
+   **Ask the owner for a title for every MINOR and MAJOR release** before committing it (owner request, 2026-11-29);
+   patches stay untitled unless the owner names one. The footer keeps showing the newest title until a later one is set.
 4. `npm run build` runs `scripts/version.mjs check` first and fails if package.json, the lockfile and the
    newest changelog section disagree, the section lists no changes, or versions aren't newest-first.
 
@@ -271,7 +270,7 @@ changelog, except every `### ` heading becomes a collapsed `<details>` question 
 ## Owner decisions (2026-11-24)
 
 - **Audience: public hobby site** for car enthusiasts. UX, accessibility, mobile and data accuracy matter.
-- **Backend removal committed** as `1a8d6bd` — frontend-only is the baseline.
+- **Backend removal committed** as `d951ff5` — frontend-only is the baseline.
 - **Bazel dropped**: plain npm + Vite; `package-lock.json` is the only lockfile. The Bazel artifact
   test became `frontend/scripts/check-artifact.mjs`, run at the end of `npm run build`.
 - **Catalog data: research & cite.** Look up ratios from public manufacturer/supplier specs and set
@@ -417,11 +416,9 @@ bookmark and post these links. When changing settings or `src/shareToken.ts`:
 
 ## Open questions for the owner
 
-- Hosting target (GitHub Pages, Netlify, Cloudflare Pages, …)? Determines CI/deploy setup.
-- Units: imperial only, or metric too? Tire input as diameter or tire size (e.g. 265/70R17)?
+- Units: imperial only, or metric too?
 - Priority order for PLAN.md product work.
-- Which transmissions to add to the catalog?
-- Repo directory name is misspelled (`transmssion`); rename intended?
+- Local repo directory name is misspelled (`transmssion`); rename intended? (The GitHub repo is `drag-racing-calculator`.)
 
 ## Input layout (v0.3.0, revised v0.5.0)
 

@@ -125,7 +125,7 @@ export function App() {
   const [customDraft, setCustomDraft] = useState<CustomTransmission | null>(null);
   const [editingCustom, setEditingCustom] = useState<string | null>(null);
   const families = useMemo(() => [...transmissionFamilies, ...customTransmissions.map(customFamily)], [customTransmissions]);
-  const { query, scope, selectedModel, selectedVariantName, tireMode, tireDiameterIn, tireSize, axleRatio, shiftRpm, shiftByGear, power, vehicle, autoSetups } = car;
+  const { query, scope, tireMode, tireDiameterIn, tireSize, axleRatio, shiftRpm, shiftByGear, power, vehicle } = car;
   const setQuery = (value: string) => updateCar({ query: value });
   const setScope = (value: string) => updateCar({ scope: value });
   const setSelectedModel = (value: string) => updateCar({ selectedModel: value });

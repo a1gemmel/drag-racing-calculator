@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { gearSpeeds, speedMph, totalRatio } from "./calculations";
+import { rpmForSpeed, speedMph, totalRatio } from "./calculations";
 
 describe("drivetrain calculations", () => {
   it("matches the representative first-gear case", () => {
     expect(speedMph(6000, 26, 3.27, 4.1)).toBeCloseTo(34.6, 1);
   });
 
-  it("multiplies transfer cases as additional ratio stages", () => {
-    expect(totalRatio(3.27, 4.1, [2, 1.5])).toBeCloseTo(40.221);
+  it("multiplies the transmission and axle ratios", () => {
+    expect(totalRatio(3.27, 4.1)).toBeCloseTo(13.407);
   });
 
-  it("preserves configured gear order", () => {
-    const results = gearSpeeds(6000, 26, { "1": 3.27, "2": 1.98 }, 4.1);
-
-    expect(results.map((result) => result.gear)).toEqual(["1", "2"]);
-    expect(results[0].speed_mph).toBeLessThan(results[1].speed_mph);
+  it("converts speed back to the same rpm", () => {
+    expect(rpmForSpeed(speedMph(6000, 26, 1.98, 3.73), 26, 1.98, 3.73)).toBeCloseTo(6000, 6);
   });
 
-  it("rejects non-positive ratios", () => {
+  it("rejects non-positive ratios and tire sizes, and negative rpm or speed", () => {
     expect(() => totalRatio(0, 4.1)).toThrow(/positive/);
+    expect(() => speedMph(6000, 0, 3.27, 4.1)).toThrow(/positive/);
+    expect(() => speedMph(-1, 26, 3.27, 4.1)).toThrow(/negative/);
+    expect(() => rpmForSpeed(-1, 26, 3.27, 4.1)).toThrow(/negative/);
   });
 });

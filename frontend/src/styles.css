@@ -165,8 +165,6 @@ select {
 .card h2::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: var(--accent); }
 .card-subtitle { margin-top: 3px; color: var(--text-2); font-size: 0.82rem; }
 .footnote { margin-top: 12px; color: var(--text-3); font-size: 0.75rem; }
-.empty-card { text-align: center; padding: 56px 20px; }
-.empty-card p { margin-top: 6px; color: var(--text-2); }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -250,11 +248,6 @@ input[aria-invalid="true"] { border-color: #e66767; }
 .field-label { color: var(--text-2); font-size: 0.8rem; font-weight: 500; }
 .field .segmented { display: flex; }
 
-.peak-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
-.peak-facts dt { color: var(--text-3); font-size: 0.75rem; }
-.peak-facts dd { margin-top: 2px; font: 650 1.3rem var(--mono); font-variant-numeric: tabular-nums; }
-.peak-facts dd span { color: var(--text-3); font: 500 0.8rem var(--font); }
-.multiples { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 .line-chart { margin: 0; min-width: 0; }
 .line-chart figcaption { margin-bottom: 4px; color: var(--text-2); font-size: 0.8rem; font-weight: 600; }
