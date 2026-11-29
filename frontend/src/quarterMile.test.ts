@@ -166,6 +166,30 @@ describe("trap-speed power round trip", () => {
   });
 });
 
+describe("crank / wheel power basis", () => {
+  // The page's path: power settings -> buildCurve -> runQuarterMile with the curve's basis.
+  const manual = { ...DEFAULT_VEHICLE, gearRatios: [2.52, 1.88, 1.46, 1.0], axleRatio: 3.73, tireDiameterIn: 26, shiftRpm: 6000, knownSixtyFtS: null };
+  const th400 = transmissionFamilies.find((family) => family.model === "TH400")!;
+  const automatic = { ...manual, gearRatios: th400.variants[0].gear_ratios, automatic: th400.automatic };
+  const run = (car: typeof manual, power: ReturnType<typeof buildCurve>) => runQuarterMile({ ...car, curve: power.curve!, curveBasis: power.basis });
+
+  for (const method of ["peak", "dyno"] as const) {
+    const key = method === "peak" ? "peakBasis" : "dynoBasis";
+    for (const [name, car] of [["manual", manual], ["automatic", automatic]] as const) {
+      it(`a ${method} curve measured at the wheel runs quicker than the same curve at the crank (${name})`, () => {
+        const crank = buildCurve({ ...DEFAULT_POWER, method, [key]: "crank" });
+        const wheel = buildCurve({ ...DEFAULT_POWER, method, [key]: "wheel" });
+        expect(crank.basis).toBe("crank");
+        expect(wheel.basis).toBe("wheel");
+        const crankRun = run(car, crank);
+        const wheelRun = run(car, wheel);
+        expect(wheelRun.et!).toBeLessThan(crankRun.et! - 0.05);
+        expect(wheelRun.trapMph!).toBeGreaterThan(crankRun.trapMph! + 1);
+      });
+    }
+  }
+});
+
 describe("tire construction", () => {
   it("a bias-ply slick traps 0.4-1 mph slower than a radial at the same grip", () => {
     const car = { ...base, grip: 1.6 };

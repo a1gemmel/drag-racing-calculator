@@ -2,6 +2,10 @@
 
 All notable changes to Drag Racing Calculator. Versions follow [Semantic Versioning](https://semver.org); every commit to `main` is a new version.
 
+## v1.0.3 — 2026-11-29
+
+- Tests: peak-number and dyno-table power measured at the wheel runs quicker than the same numbers at the crank.
+
 ## v1.0.2 — 2026-11-29
 
 - Repository cleanup (unused code and styles removed, README and project notes updated); no changes on the page.
