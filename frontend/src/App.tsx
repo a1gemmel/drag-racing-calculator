@@ -15,6 +15,7 @@ import { Subgroup } from "./components/Subgroup";
 import { TireField, type TireMode } from "./components/TireField";
 import { MAX_CAR_NAME, MAX_CARS, readEmbeddedSettings, type AppSettings, type CarSetup, type TrackConditions } from "./appState";
 import { CarTabs } from "./components/CarTabs";
+import { HelpButton } from "./components/HelpButton";
 import { SimpleView } from "./components/SimpleView";
 import type { SimpleSetup } from "./simplePass";
 import { settingsFromToken, settingsToToken, shareUrl } from "./shareToken";
@@ -394,6 +395,7 @@ export function App() {
             Download offline copy
             {offlineCopyAvailable ? <span className="download-size">{offlineCopyKb} KB</span> : null}
           </button>
+          <HelpButton />
         </div>
       </header>
 

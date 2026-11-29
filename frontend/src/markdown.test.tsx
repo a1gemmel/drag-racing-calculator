@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "./markdown";
+import helpText from "../../HELP.md?raw";
+import { renderHelp, renderMarkdown } from "./markdown";
 
 const html = (text: string) => renderToStaticMarkup(<>{renderMarkdown(text)}</>);
 
@@ -28,5 +29,37 @@ describe("renderMarkdown", () => {
     const versions = [...text.matchAll(/^## (v\S+)/gm)].map((m) => m[1]);
     const out = html(text);
     for (const version of versions) expect(out).toContain(`<h2>${version}`);
+  });
+});
+
+describe("numbered lists", () => {
+  it("keeps numbered items separated by blank lines in one list, then ends it at a paragraph", () => {
+    expect(html("Intro:\n\n1. One\n\n2. Two\n   wrapped\n\n3. **Three**\n\nAfter.")).toBe(
+      "<p>Intro:</p><ol><li>One</li><li>Two wrapped</li><li><strong>Three</strong></li></ol><p>After.</p>",
+    );
+  });
+
+  it("starts at the first number and splits when the list kind changes", () => {
+    expect(html("3. C\n4. D\n- E")).toBe('<ol start="3"><li>C</li><li>D</li></ol><ul><li>E</li></ul>');
+  });
+});
+
+describe("renderHelp", () => {
+  const help = (text: string) => renderToStaticMarkup(<>{renderHelp(text)}</>);
+
+  it("turns each ### heading into a collapsed question holding everything up to the next heading", () => {
+    expect(help("## About\n\nIntro.\n\n## FAQ\n\n### Why?\n\nBecause **fast**.\n\n- One\n\n### How?\n\nLike this.")).toBe(
+      "<h2>About</h2><p>Intro.</p><h2>FAQ</h2>" +
+        '<details class="faq"><summary>Why?</summary><div class="faq-answer"><p>Because <strong>fast</strong>.</p><ul><li>One</li></ul></div></details>' +
+        '<details class="faq"><summary>How?</summary><div class="faq-answer"><p>Like this.</p></div></details>',
+    );
+  });
+
+  it("renders the repo's HELP.md with an About section and at least one question", () => {
+    const out = help(helpText);
+    expect(out).toContain("<h2>About</h2>");
+    expect(out).toContain("<h2>FAQ</h2>");
+    expect(out).toMatch(/<details class="faq"><summary>/);
+    expect(out).not.toMatch(/<details[^>]* open/);
   });
 });

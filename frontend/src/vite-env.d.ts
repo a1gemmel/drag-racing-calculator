@@ -6,3 +6,4 @@ declare const __APP_VERSION__: string;
 declare const __COMMIT_SHA__: string;
 /** Contents of CHANGELOG.md at build time. */
 declare const __CHANGELOG__: string;
+declare const __HELP__: string;

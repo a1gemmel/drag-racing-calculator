@@ -2,6 +2,12 @@
 
 All notable changes to Drag Racing Calculator. Versions follow [Semantic Versioning](https://semver.org); every commit to `main` is a new version.
 
+## v1.0.0 — 2026-11-29
+
+- First public release.
+- Drag Racing Calculator is free software under the GNU GPL, version 3 or later, for every version back to the first one.
+- A (?) button at the top right opens Help: what the calculator does, and frequently asked questions (click a question to show its answer).
+
 ## v0.9.2 — 2026-11-26
 
 - Optimize beside Axle ratio: picks the quickest-ET ratio from the ring-and-pinion ratios sold for the Ford 9", GM 12-bolt passenger car and Dana 60, plus the ratio entered, at the car's shift points and track conditions.

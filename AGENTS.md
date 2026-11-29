@@ -78,6 +78,7 @@ frontend/
   src/transmissionSearch.test.ts
   src/catalog.test.ts  catalog invariants
   src/styles.css     design tokens + all styles
+HELP.md              help modal text ((?) button), edited by the owner; ### headings are collapsed FAQ questions
 ```
 
 ## Commands
@@ -230,6 +231,20 @@ The page footer shows `v<version> <short sha>` linking to the commit on GitHub, 
 that opens CHANGELOG.md in a modal. Both are baked in at build time (`define` in vite.config.ts;
 `GITHUB_SHA` in CI, `git rev-parse HEAD` locally). Releases are tagged `vX.Y.Z` with the changelog
 section as release notes. (Older `build-1`/`build-2` releases predate versioning.)
+
+## License (v1.0.0, owner decision 2026-11-29)
+
+GPL-3.0-or-later (`LICENSE` = GPLv3 text; notice in README; `license` in package.json). Retroactive: history was rewritten
+with `git filter-branch` so `LICENSE` is in every commit back to the first, and every tag was moved to its rewritten
+commit (pre-rewrite SHAs, e.g. in older release builds' footer links, no longer exist on any branch). Keep `LICENSE`
+unchanged; new source files need no per-file header.
+
+## Help (v1.0.0)
+
+The (?) button at the top right (`components/HelpButton.tsx`) opens a modal with `HELP.md` (repo root; the owner writes it),
+baked in at build time like the changelog (`__HELP__` in vite.config.ts). `renderHelp` (markdown.tsx) renders it like the
+changelog, except every `### ` heading becomes a collapsed `<details>` question whose answer runs to the next heading. So
+`## About` (intro paragraphs) then `## FAQ` with `### Question?` + answer blocks. Inline: **bold**, `code`, [links](https://…), `- ` lists.
 
 ## Release and website
 

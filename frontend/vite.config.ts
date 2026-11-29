@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Build info shown in the page footer. Version comes from package.json, the changelog from the repo
+// Build info shown in the page footer. Version comes from package.json, the changelog (and help) from the repo
 // root, and the commit from CI (GITHUB_SHA) or the local checkout.
 const version: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
+// Help modal text (the (?) button in the top bar), edited as HELP.md in the repo root.
+const help = readFileSync(new URL("../HELP.md", import.meta.url), "utf8");
 function commitSha() {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
   try {
@@ -62,6 +64,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
     __COMMIT_SHA__: JSON.stringify(commitSha()),
     __CHANGELOG__: JSON.stringify(changelog),
+    __HELP__: JSON.stringify(help),
   },
   build: {
     // Single-file output: no preload links exist, so drop the polyfill that would fetch them.
