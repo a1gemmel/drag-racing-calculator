@@ -2,6 +2,10 @@
 
 All notable changes to Drag Racing Calculator. Versions follow [Semantic Versioning](https://semver.org); every commit to `main` is a new version.
 
+## v1.0.1 — 2026-11-29 — The Official Release
+
+- The release is named The Official Release (shown in the page footer).
+
 ## v1.0.0 — 2026-11-29
 
 - First public release.
