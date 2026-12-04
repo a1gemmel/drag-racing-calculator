@@ -406,6 +406,7 @@ a.version-link:hover { color: var(--text); text-decoration: underline; }
 .info-tip-button:hover, .info-tip-button:focus-visible { border-color: var(--accent); color: var(--text); }
 .info-tip-text { position: absolute; z-index: 20; bottom: calc(100% + 6px); left: -8px; width: 260px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font-size: 0.78rem; font-weight: 400; line-height: 1.4; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
 .info-tip:hover .info-tip-text, .info-tip-button:focus-visible + .info-tip-text { opacity: 1; }
+.info-tip-line { display: block; white-space: nowrap; }
 .has-tip { position: relative; cursor: help; }
 .has-tip > .info-tip-text { left: 0; }
 .has-tip:hover > .info-tip-text, .has-tip:focus-visible > .info-tip-text, .has-tip:focus-within > .info-tip-text { opacity: 1; }
@@ -517,3 +518,4 @@ a.version-link:hover { color: var(--text); text-decoration: underline; }
   100% { box-shadow: 0 0 0 4px transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .advanced summary.advanced-flash { animation-duration: 0.01s; } }
+.grid-contents { display: contents; }

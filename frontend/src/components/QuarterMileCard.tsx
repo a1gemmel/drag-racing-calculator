@@ -12,7 +12,7 @@ import {
   type Sample,
   type VehicleSetup,
 } from "../quarterMile";
-import { BIAS_PLY_ROLLING, RADIAL_ROLLING } from "../tires";
+import { BIAS_PLY_ROLLING, BIAS_SLICK_GRIP, DRAG_RADIAL_GRIP, RADIAL_ROLLING } from "../tires";
 import type { Gear } from "./GearChart";
 import { LineChart, type ChartDot, type ChartPoint, type Series } from "./LineChart";
 import { NumberField } from "./NumberField";
@@ -28,26 +28,63 @@ type VehicleProps = {
 
 /** Tire presets set grip and rolling resistance together. */
 export const TIRE_PRESETS = [
-  { id: "street", grip: 0.9, rolling: RADIAL_ROLLING, label: "Street tire (0.9)" },
-  { id: "performance", grip: 1.0, rolling: RADIAL_ROLLING, label: "Performance street (1.0)" },
-  { id: "radial", grip: 1.3, rolling: RADIAL_ROLLING, label: "Drag radial (1.3)" },
-  { id: "slick", grip: 1.6, rolling: BIAS_PLY_ROLLING, label: "Bias-ply slick, prepped track (1.6)" },
+  { id: "street", grip: 0.9, rolling: RADIAL_ROLLING, label: "Street tire" },
+  { id: "performance", grip: 1.0, rolling: RADIAL_ROLLING, label: "Performance street" },
+  { id: "radial", grip: DRAG_RADIAL_GRIP, rolling: RADIAL_ROLLING, label: "Drag radial" },
+  { id: "slick", grip: BIAS_SLICK_GRIP, rolling: BIAS_PLY_ROLLING, label: "Bias-ply slick" },
 ];
+
+/**
+ * Flash for a preset pick: when the Advanced section is open, its fields remount (bump `flashKey`) and replay
+ * `.preset-flash`; when it's closed, the Advanced header flashes instead.
+ */
+function useAdvancedFlash() {
+  const [flashKey, setFlashKey] = useState(0);
+  const advancedRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const flash = () => {
+    if (advancedRef.current?.open) {
+      setFlashKey((n) => n + 1);
+      return;
+    }
+    // Restart the header flash on the same element: re-keying a <summary> leaves the old one first inside <details>.
+    const el = summaryRef.current;
+    if (!el) return;
+    el.classList.remove("advanced-flash");
+    void el.offsetWidth;
+    el.classList.add("advanced-flash");
+  };
+  return { flashKey, advancedRef, summaryRef, flash };
+}
 
 /** Tire inputs for the Tires card: grip preset; grip coefficient, rolling resistance and rollout under Advanced. */
 export function TireInputs({ vehicle, onVehicleChange }: VehicleProps) {
   const set = (patch: Partial<VehicleSetup>) => onVehicleChange({ ...vehicle, ...patch });
-  const tirePreset = TIRE_PRESETS.find((preset) => preset.grip === vehicle.grip && preset.rolling === vehicle.rollingResistance);
+  const { flashKey, advancedRef, summaryRef, flash } = useAdvancedFlash();
+  // Grip / rolling resistance typed under Advanced: the preset shows Custom while those values stand, even if they
+  // happen to equal a preset's.
+  const [edited, setEdited] = useState<{ grip: number; rolling: number } | null>(null);
+  const isEdited = edited !== null && edited.grip === vehicle.grip && edited.rolling === vehicle.rollingResistance;
+  const tirePreset = isEdited
+    ? undefined
+    : TIRE_PRESETS.find((preset) => preset.grip === vehicle.grip && preset.rolling === vehicle.rollingResistance);
+  const editTire = (patch: { grip?: number; rollingResistance?: number }) => {
+    set(patch);
+    setEdited({ grip: patch.grip ?? vehicle.grip, rolling: patch.rollingResistance ?? vehicle.rollingResistance });
+  };
   return (
     <>
       <div className="field">
-        <label htmlFor="qm-grip">Tire grip</label>
+        <label htmlFor="qm-grip">Tire preset</label>
         <select
           id="qm-grip"
           value={tirePreset ? tirePreset.id : "custom"}
           onChange={(event) => {
             const preset = TIRE_PRESETS.find((p) => p.id === event.target.value);
-            if (preset) set({ grip: preset.grip, rollingResistance: preset.rolling });
+            if (!preset) return;
+            set({ grip: preset.grip, rollingResistance: preset.rolling });
+            setEdited(null);
+            flash();
           }}
         >
           {TIRE_PRESETS.map((preset) => (
@@ -55,25 +92,40 @@ export function TireInputs({ vehicle, onVehicleChange }: VehicleProps) {
               {preset.label}
             </option>
           ))}
-          {tirePreset ? null : (
-            <option value="custom">
-              Custom ({vehicle.grip} · {vehicle.rollingResistance})
-            </option>
-          )}
+          {tirePreset ? null : <option value="custom">Custom</option>}
         </select>
       </div>
-      <details className="advanced">
-        <summary>Advanced</summary>
+      <details className="advanced" ref={advancedRef}>
+        <summary ref={summaryRef}>Advanced</summary>
         <div className="advanced-grid">
-          <NumberField label="Grip coefficient" step={0.05} min={0.2} max={3} value={vehicle.grip} onCommit={(grip) => set({ grip })} />
+          {/* Only the fields a tire preset sets flash; display: contents keeps them in the grid. */}
+          <div className={flashKey ? "grid-contents preset-flash" : "grid-contents"} key={flashKey}>
+          <NumberField
+            label="Grip coefficient"
+            step={0.05}
+            min={0.2}
+            max={3}
+            value={vehicle.grip}
+            onCommit={(grip) => editTire({ grip })}
+            action={
+              <InfoTip label="Tire grip presets">
+                {TIRE_PRESETS.map((preset) => (
+                  <span key={preset.id} className="info-tip-line">
+                    {preset.label}: {preset.grip.toFixed(1)}
+                  </span>
+                ))}
+              </InfoTip>
+            }
+          />
           <NumberField
             label="Rolling resistance"
             step={0.001}
             min={0.001}
             max={0.1}
             value={vehicle.rollingResistance}
-            onCommit={(rollingResistance) => set({ rollingResistance })}
+            onCommit={(rollingResistance) => editTire({ rollingResistance })}
           />
+          </div>
           <NumberField label="Rollout" unit="in" step={0.5} min={0} max={24} value={vehicle.rolloutIn} onCommit={(rolloutIn) => set({ rolloutIn })} />
         </div>
       </details>
@@ -95,18 +147,8 @@ export function CarInputs({
   optimizeAxle?: (() => number) | null;
 }) {
   const set = (patch: Partial<VehicleSetup>) => onVehicleChange({ ...vehicle, ...patch });
-  // Bumped on each preset pick: remounting the Advanced fields replays their flash, showing what the preset set.
-  const [presetFlash, setPresetFlash] = useState(0);
-  const advancedRef = useRef<HTMLDetailsElement>(null);
-  const summaryRef = useRef<HTMLElement>(null);
-  // Restart the header flash on the same element: re-keying a <summary> leaves the old one first inside <details>.
-  const flashHeader = () => {
-    const el = summaryRef.current;
-    if (!el) return;
-    el.classList.remove("advanced-flash");
-    void el.offsetWidth;
-    el.classList.add("advanced-flash");
-  };
+  // An aero preset pick flashes what it set.
+  const { flashKey: presetFlash, advancedRef, summaryRef, flash } = useAdvancedFlash();
   // Last known 60 ft typed in, kept while the user flips back to the estimate.
   const [lastKnownSixty, setLastKnownSixty] = useState(vehicle.knownSixtyFtS ?? 2.0);
   // The sweep takes about a second: show the busy label first, then run it.
@@ -202,9 +244,7 @@ export function CarInputs({
           vehicle={vehicle}
           onApply={(patch) => {
             set(patch);
-            // Show what changed: flash the Advanced fields if they're on screen, else the Advanced header.
-            if (advancedRef.current?.open) setPresetFlash((n) => n + 1);
-            else flashHeader();
+            flash();
           }}
         />
       </div>

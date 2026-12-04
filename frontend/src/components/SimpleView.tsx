@@ -72,7 +72,7 @@ export function SimpleView({ setup, onChange }: { setup: SimpleSetup; onChange: 
               ))}
               {tirePreset ? null : (
                 <option value="custom">
-                  Custom ({setup.grip} · {setup.rollingResistance})
+                  Custom
                 </option>
               )}
             </select>

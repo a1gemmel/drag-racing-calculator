@@ -1,4 +1,4 @@
-import { DEFAULT_VEHICLE, type QuarterMileRun, type RunResult, type Sample } from "./quarterMile";
+import { DEFAULT_VEHICLE, maxTractionN, type QuarterMileRun, type RunResult, type Sample } from "./quarterMile";
 
 /**
  * Simple mode (phones): a quarter-mile pass from horsepower, weight and tires alone, with no gearbox.
@@ -61,9 +61,8 @@ function run(setup: SimpleSetup, launchScale: number, stopAtFt = QUARTER_FT): Ru
   const mass = setup.weightLb * LB_TO_KG;
   const power = setup.hp * HP_TO_W * (1 - SIMPLE_DRIVELINE_LOSS) * GEARING_UTILIZATION;
   const grip = setup.grip;
-  const hOverL = v0.cgHeightIn / v0.wheelbaseIn;
   // Rear-wheel drive with steady-state weight transfer, as the full sim's default car.
-  const traction = (grip * mass * G * v0.driveWeightFraction) / Math.max(1 - grip * hOverL, 0.2);
+  const traction = maxTractionN(grip, mass * G, v0);
   const dragFactor = 0.5 * AIR_DENSITY * v0.dragCoefficient * v0.frontalAreaFt2 * FT2_TO_M2;
   const rolling = setup.rollingResistance * mass * G;
   const effectiveMass = mass * ROTATING_MASS;

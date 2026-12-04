@@ -2,6 +2,13 @@
 
 All notable changes to Drag Racing Calculator. Versions follow [Semantic Versioning](https://semver.org); every commit to `main` is a new version.
 
+## v1.1.0 — 2026-12-04 — Improved 60 foots for high horsepower cars
+
+- Drag radial grip is now 2.3 and bias-ply slick 2.4, for a prepped track (were 1.3 and 1.6). 1,000 whp cars at 2,700-3,300 lb on radials now run 1.18-1.30 60 foots, as they do at the track.
+- Traction limit: once the front wheels lift, the rear tires carry the whole car and no more.
+- "Tire grip" is now "Tire preset", with options Street tire, Performance street, Drag radial and Bias-ply slick; the grip numbers are in a tooltip on the Advanced grip field.
+- Picking a tire preset flashes the Advanced section like an aero preset. Typing a grip or rolling resistance value shows the preset as Custom.
+
 ## v1.0.3 — 2026-11-29
 
 - Tests: peak-number and dyno-table power measured at the wheel runs quicker than the same numbers at the crank.

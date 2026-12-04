@@ -11,6 +11,7 @@ import {
   densityRatioAtAltitude,
   ftAtTime,
   marginFt,
+  maxTractionN,
   stateAtTime,
   runQuarterMile,
   simulateQuarterMile,
@@ -19,7 +20,7 @@ import {
 import { transmissionFamilies } from "./catalog";
 import { COMMON_AXLE_RATIOS } from "./axleRatios";
 import { curvePeaks } from "./power";
-import { BIAS_PLY_ROLLING, RADIAL_ROLLING } from "./tires";
+import { BIAS_PLY_ROLLING, DRAG_RADIAL_GRIP, RADIAL_ROLLING } from "./tires";
 
 const curve = estimateFromTrap(3500, 113.5, 6000).curve!; // ≈ 400 hp
 const base: RunInput = {
@@ -188,6 +189,64 @@ describe("crank / wheel power basis", () => {
       });
     }
   }
+});
+
+describe("traction limit", () => {
+  const car = { drive: "rear" as const, driveWeightFraction: 0.45, cgHeightIn: 20, wheelbaseIn: 108 };
+  const weightN = 10000;
+  it("solves steady-state weight transfer onto the rear axle", () => {
+    const grip = 1.3;
+    const force = maxTractionN(grip, weightN, car);
+    const rearLoad = weightN * car.driveWeightFraction + (force * car.cgHeightIn) / car.wheelbaseIn;
+    expect(force).toBeCloseTo(grip * rearLoad, 6);
+  });
+  it("never puts more than the whole car on the rear tires", () => {
+    // Front wheels unloaded: the rear carries the car's weight, so the limit is grip × weight, as AWD.
+    for (const grip of [3, 4, 6, 10]) {
+      expect(maxTractionN(grip, weightN, car)).toBeCloseTo(grip * weightN, 6);
+      expect(maxTractionN(grip, weightN, car)).toBeCloseTo(maxTractionN(grip, weightN, { ...car, drive: "awd" }), 6);
+    }
+  });
+  it("rises continuously with grip up to the front-lift point", () => {
+    let previous = 0;
+    for (let grip = 0.5; grip <= 8; grip += 0.01) {
+      const force = maxTractionN(grip, weightN, car);
+      expect(force).toBeGreaterThan(previous);
+      expect(force).toBeLessThanOrEqual(grip * weightN + 1e-6);
+      previous = force;
+    }
+  });
+});
+
+describe("drag radial grip (measured 60 ft)", () => {
+  const radial = { ...DEFAULT_VEHICLE, grip: DRAG_RADIAL_GRIP, rollingResistance: RADIAL_ROLLING, knownSixtyFtS: null };
+  const family = (model: string) => transmissionFamilies.find((f) => f.model === model)!;
+  it("1,000 whp radial cars at 2,700-3,300 lb run 1.18-1.32 (reported 1.18-1.30)", () => {
+    const power = buildCurve({ ...DEFAULT_POWER, method: "peak", peakBasis: "wheel", peak: { peakHp: 1000, peakHpRpm: 6800, peakTorque: 850, peakTorqueRpm: 5800 } });
+    for (const model of ["TH400", "Powerglide"]) {
+      const trans = family(model);
+      for (const weightLb of [2700, 3000, 3300]) {
+        const run = runQuarterMile({
+          ...radial, weightLb, driveWeightFraction: 0.45, cgHeightIn: 20, wheelbaseIn: 108,
+          gearRatios: trans.variants[0].gear_ratios, automatic: { ...trans.automatic!, stallRpm: 4500 },
+          axleRatio: 3.55, tireDiameterIn: 28, shiftRpm: 7200, curve: power.curve!, curveBasis: "wheel",
+        });
+        expect(run.splits[0].t).toBeGreaterThan(1.18);
+        expect(run.splits[0].t).toBeLessThan(1.32);
+      }
+    }
+  });
+  it("a ~330 whp LS1 automatic runs 1.7-1.85, as owners report on drag radials", () => {
+    const power = buildCurve({ ...DEFAULT_POWER, method: "peak", peakBasis: "wheel", peak: { peakHp: 330, peakHpRpm: 5800, peakTorque: 330, peakTorqueRpm: 4400 } });
+    const trans = family("4L60E");
+    const run = runQuarterMile({
+      ...radial, weightLb: 3700, driveWeightFraction: 0.45, cgHeightIn: 20, wheelbaseIn: 101,
+      gearRatios: trans.variants[0].gear_ratios, automatic: { ...trans.automatic!, stallRpm: 3000 },
+      axleRatio: 3.42, tireDiameterIn: 26, shiftRpm: 6000, curve: power.curve!, curveBasis: "wheel",
+    });
+    expect(run.splits[0].t).toBeGreaterThan(1.7);
+    expect(run.splits[0].t).toBeLessThan(1.85);
+  });
 });
 
 describe("tire construction", () => {

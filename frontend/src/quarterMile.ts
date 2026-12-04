@@ -48,7 +48,7 @@ import { curvePeaks, torqueAt, type PowerBasis, type PowerCurve } from "./power"
 export type VehicleSetup = {
   weightLb: number; // race weight including driver
   drivetrainLoss: number; // fraction of crank torque lost, e.g. 0.11
-  grip: number; // tire friction coefficient (street ≈ 0.9, drag radial ≈ 1.3, slick ≈ 1.6+)
+  grip: number; // tire friction coefficient (street ≈ 0.9; on a prepped track drag radial ≈ 2.3, bias slick ≈ 2.4; see tires.ts)
   drive: "rear" | "front" | "awd";
   driveWeightFraction: number; // static share of weight on the driven wheels (ignored for AWD)
   cgHeightIn: number;
@@ -181,6 +181,28 @@ export function maxShiftRpm(input: Pick<RunInput, "shiftRpm" | "gearShiftRpms" |
   return Math.max(...input.gearRatios.map((_, gear) => upshiftRpm(input, gear)), input.shiftRpm);
 }
 
+/**
+ * Max tractive force (N) with steady-state weight transfer: the driven axle's load changes by F·h/L,
+ * so F = μ(W·f ± F·h/L), solved for F. Suspension geometry (anti-squat) doesn't change this steady
+ * transfer, only how the body moves on its springs. A rear-drive axle can't carry more than the whole
+ * car: once the front wheels are unloaded (F·h/L ≥ W·(1 − f)) the rear tires carry W, and F = μW.
+ */
+export function maxTractionN(
+  grip: number,
+  weightN: number,
+  car: Pick<VehicleSetup, "drive" | "driveWeightFraction" | "cgHeightIn" | "wheelbaseIn">,
+): number {
+  const hOverL = car.cgHeightIn / car.wheelbaseIn;
+  const f = car.driveWeightFraction;
+  if (car.drive === "awd") return grip * weightN;
+  if (car.drive === "front") return (grip * weightN * f) / (1 + grip * hOverL);
+  const frontLiftN = (weightN * (1 - f)) / hOverL; // tractive force that unloads the front wheels
+  const transferred = 1 - grip * hOverL;
+  if (transferred <= 0) return grip * weightN;
+  const rearN = (grip * weightN * f) / transferred;
+  return rearN >= frontLiftN ? grip * weightN : rearN;
+}
+
 export function simulateQuarterMile(input: RunInput): RunResult {
   const warnings: string[] = [];
   const { curve, gearRatios, axleRatio, tireDiameterIn, shiftRpm } = input;
@@ -195,17 +217,8 @@ export function simulateQuarterMile(input: RunInput): RunResult {
   const efficiency = input.curveBasis === "wheel" ? 1 : 1 - drivetrainLoss;
   const dct = !auto && !!input.dualClutch;
   const shiftTimeS = auto ? auto.shiftTimeS : dct ? DCT_SHIFT_TIME_S : input.shiftTimeS;
-  // Max tractive force with steady-state weight transfer: the driven axle's load changes by F·h/L,
-  // so F = μ(W·f ± F·h/L), solved for F.
-  const weightN = mass * G;
   const grip = input.grip * (input.launchControl ? LAUNCH_CONTROL_GRIP : 1);
-  const hOverL = input.cgHeightIn / input.wheelbaseIn;
-  const tractionLimitN =
-    input.drive === "awd"
-      ? grip * weightN
-      : input.drive === "rear"
-        ? (grip * weightN * input.driveWeightFraction) / Math.max(1 - grip * hOverL, 0.2)
-        : (grip * weightN * input.driveWeightFraction) / (1 + grip * hOverL);
+  const tractionLimitN = maxTractionN(grip, mass * G, input);
   const dragFactor = 0.5 * AIR_DENSITY * (input.airDensityRatio ?? 1) * input.dragCoefficient * input.frontalAreaFt2 * FT2_TO_M2;
   const rollingN = input.rollingResistance * mass * G;
   const launchRpm = Math.min(auto ? automaticLaunchRpm(auto) : input.launchRpm, upshiftRpm(input, 0));

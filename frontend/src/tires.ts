@@ -56,3 +56,19 @@ export const RADIAL_ROLLING = 0.015;
  * racers' reports of under 1 mph slower than a radial.
  */
 export const BIAS_PLY_ROLLING = 0.021;
+
+/**
+ * Drag radial on a prepped track. Fitted to 60 ft times of traction-limited cars, the only ones that show
+ * the tire's grip: 900-1,050 whp at 2,700-3,300 lb on 275 radials run 1.18-1.30 (Yellowbullet,
+ * "1000 whp at 3200lbs"; owner reports of 1.27 and 1.29). Cars that run out of power first don't
+ * constrain it: an LS1 automatic (~330 whp, 3,700 lb) runs the same 60 ft from 1.6 up, ~1.7-1.8 as owners
+ * report on Nitto drag radials (LS1Tech). The earlier 1.3 had no source and put the 1,000 whp cars at 1.94.
+ */
+export const DRAG_RADIAL_GRIP = 2.3;
+
+/**
+ * Bias-ply slick on a prepped track (owner's pick, 2026-12-04). No published 60 ft with a full car setup was found;
+ * sources put it at or above a drag radial on prep (a soft bias slick is usually the quickest 60 ft there; owner
+ * reports bias plies matching the radial cars), and Pro Stock's 0.966 60 ft (NHRA, 2,350 lb) needs ~2.9+ at pro prep.
+ */
+export const BIAS_SLICK_GRIP = 2.4;

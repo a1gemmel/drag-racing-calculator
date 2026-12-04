@@ -412,6 +412,17 @@ bookmark and post these links. When changing settings or `src/shareToken.ts`:
   rolling-resistance gaps are ~14-150% by pressure/load). That costs ~0.65 mph of trap at the default car, matching
   racers' reports of a bias-ply slick trapping under 1 mph slower than a radial (test guards 0.4-1 mph). Bias-ply growth
   at speed isn't modelled. A setup whose grip/rolling pair matches no preset shows "Custom".
+- **Drag-tire grip (2026-12-02, owner request: fix by accuracy, no special cases):** a traction-limited 60 ft depends only on
+  grip, driven-axle share and h/L (not power or weight), so only traction-limited cars measure grip. 1,000 whp / 2,700-3,300 lb
+  radial cars run 1.18-1.30 (owner reports 1.27/1.29; Yellowbullet), which needs μ ≈ 2.3 on the rear tires; the old 1.3 put them
+  at 1.94. `DRAG_RADIAL_GRIP` = 2.3 (tires.ts), preset "Drag radial, prepped track"; `BIAS_SLICK_GRIP` = 2.4 (owner pick 2026-12-04: no full-setup slick 60 ft found); tests guard those cars and an LS1 auto
+  (~330 whp, 1.7-1.85, power-limited at any grip ≥ 1.6). Anti-squat does not change steady-state load transfer (m·a·h/L for any
+  geometry), only a brief transient, so it isn't modelled. `maxTractionN` replaced the old `max(1 − μh/L, 0.2)` clamp: once
+  the front wheels unload, the rear carries the whole car and the limit is μW. Pro Stock (0.966 60 ft, 2,350 lb) needs μ ≳ 2.9.
+  Menu labels carry no numbers (owner request 2026-12-04: Street tire, Performance street, Drag radial, Bias-ply slick; an
+  unmatched pair shows "Custom"); the Advanced grip field has an InfoTip listing each preset's grip. The field is "Tire preset";
+  picking one flashes like an Aero Preset (`useAdvancedFlash`: grip and rolling resistance if Advanced is open, else its header).
+  Typing grip or rolling resistance shows Custom while those values stand, even if they equal a preset (UI state, not saved).
 - **Tire rolling correction (3%) applies to size mode only;** a typed diameter is used as entered.
 
 ## Open questions for the owner
